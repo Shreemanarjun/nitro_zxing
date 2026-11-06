@@ -18,6 +18,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dart-lang/setup-dart@v1
-      - run: dart pub get
+      # --no-example: example/ is a Flutter app, and these runners have only
+      # the Dart SDK (pub get would otherwise resolve it too).
+      - run: dart pub get --no-example
       - run: dart analyze lib test
       - run: dart test
