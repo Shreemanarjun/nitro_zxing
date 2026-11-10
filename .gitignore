@@ -1,6 +1,7 @@
 # Miscellaneous
 *.class
 *.log
+*.profraw
 *.pyc
 *.swp
 .DS_Store
