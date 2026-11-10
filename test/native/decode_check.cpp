@@ -19,7 +19,7 @@ static std::vector<ZxingResult> decode(const std::vector<uint8_t>& px, int w, in
                                        std::vector<ZxingFormat> formats) {
   // The bridge hands the impl the options payload without its 4-byte length prefix.
   auto opts = ZxingReadOptions{std::move(formats), false, false, false, false, false, ZXINGBINARIZER_LOCAL_AVERAGE,
-                               ZXINGTEXTMODE_HRI, 0, true, 0, 0, 0, 0}
+                               ZXINGTEXTMODE_HRI, 0, true, 0, 0, 0, 0, ZXINGEANADDON_IGNORE}
                   .toNativeBuffer();
   auto buf = nitro_zxing_get_impl()->readBarcodes(px.data(), px.size(), w, h, stride, ZXINGPIXELFORMAT_LUMA,
                                                   {opts.data + 4, opts.size - 4});

@@ -10,7 +10,7 @@
 
 * **Dart and Flutter** — the same package works in Flutter apps and in plain Dart (`dart run`, `dart build cli`, servers).
 * **Five platforms** — Android, iOS, macOS, Windows and Linux from one C++ source.
-* **19 symbologies** — QR, Micro QR, rMQR, Aztec, Data Matrix, PDF417, MaxiCode, Code 128/39/93, Codabar, EAN-13/8, UPC-A/E, ITF and GS1 DataBar (Omni, Expanded, Limited), with ready-made groups (`ZxingFormats.linear`, `.matrix`, `.retail`, `.dataBar`).
+* **27 symbologies** — QR, Micro QR, rMQR, Aztec, Aztec Rune, Data Matrix, PDF417, MicroPDF417, Compact PDF417, MaxiCode, Code 128/39/93, Code 32, PZN, Codabar, EAN-13/8 (with EAN-2/5 add-ons), UPC-A/E, ITF, ITF-14, GS1 DataBar, Telepen and DX Film Edge ([full table](#formats)).
 * **Camera frames as they come** — 8-bit luma (a YUV frame's Y plane), BGRA (nitro_camera's default), RGBA, ARGB, ABGR, RGB or BGR, with padded rows.
 * **Image files** — decode PNG, JPEG, BMP, GIF and more straight from their bytes.
 * **Several codes per image**, a **region of interest** (no copy), and **rich results**: raw bytes, content type, orientation, mirrored/inverted flags, error-correction level, plus `bounds` and corner helpers for overlays.
@@ -31,7 +31,7 @@ The native library is built by the package's [build hook](https://dart.dev/tools
 - **CMake** on `PATH` (for every target — Xcode doesn't ship it: `brew install cmake`)
 - a C++ toolchain for the target: Xcode (iOS/macOS), the Android NDK (installed with Flutter's Android setup), Visual Studio (Windows), or a compiler plus `make` (Linux)
 
-Tested with Flutter's default targets: Android **minSdk 24**, **iOS 15.0** and **macOS 12.0**. No permissions — pair it with a camera plugin such as [nitro_camera](https://github.com/Shreemanarjun/nitro_camera) for live scanning.
+Tested on Android (**minSdk 24**), iOS (**15.0+**), macOS (**12.0+**) and Linux. Windows builds from the same sources but has no automated test run yet. No permissions — pair it with a camera plugin such as [nitro_camera](https://github.com/Shreemanarjun/nitro_camera) for live scanning.
 
 ## ⏱️ Quick Start
 
@@ -123,6 +123,14 @@ zxing.decode(pixels, width: w, height: h, options: const ZxingReaderOptions(
 | `isPure` | `false` | The image is a clean, axis-aligned barcode with no background. |
 | `binarizer` | `localAverage` | `localAverage`, `globalHistogram`, `fixedThreshold` (127), `boolCast` (already black/white). |
 | `textMode` | `hri` | How `text` is rendered: `plain`, `eci`, `hri` (human-readable, e.g. GS1 `(01)…`), `escaped`, `hex`. |
+| `eanAddOn` | `ignore` | EAN-2 / EAN-5 add-ons next to EAN / UPC codes: `ignore`, `read` (their digits follow the main code's in `text`, e.g. `978073520044951299`), `require` (only codes that have one). |
+
+To read the EAN-2 / EAN-5 add-on printed beside a book or magazine barcode:
+
+```dart
+final r = zxing.decodeImage(fileBytes, options: const ZxingReaderOptions(eanAddOn: ZxingEanAddOn.read));
+// r.text: 978073520044951299 — the EAN-13 followed by its 5-digit add-on
+```
 
 Presets: `ZxingReaderOptions.fast` (no extra passes, even off `live` — for high-frame-rate streams), `.thorough` (every pass, even with `live` — damaged or noisy photos) and `.pure` (clean generated images). Adjust one with `copyWith`:
 
@@ -160,9 +168,32 @@ UPC-A and UPC-E codes are reported as 13-digit GTINs, as zxing-cpp does: UPC-A g
 
 ### Formats
 
-`ZxingFormat`: `qrCode`, `microQrCode`, `rmqrCode`, `aztec`, `dataMatrix`, `pdf417`, `maxiCode`, `code128`, `code39`, `code93`, `codabar`, `ean13`, `ean8`, `upcA`, `upcE`, `itf`, `dataBar` (Omni, incl. Stacked), `dataBarExpanded` (incl. Expanded Stacked), `dataBarLimited`.
+| Symbology | `ZxingFormat` | Write |
+| :--- | :--- | :---: |
+| QR Code | `qrCode` | ✅ |
+| Micro QR, rMQR | `microQrCode`, `rmqrCode` | |
+| Aztec | `aztec` | ✅ |
+| Aztec Rune | `aztecRune` ¹ | |
+| Data Matrix | `dataMatrix` | ✅ |
+| PDF417 | `pdf417` | ✅ |
+| MicroPDF417, Compact PDF417 | `microPdf417` ¹, `compactPdf417` ¹ | |
+| MaxiCode | `maxiCode` | |
+| Code 128, Code 93, Codabar | `code128`, `code93`, `codabar` | ✅ |
+| Code 39 | `code39` | ✅ |
+| Code 32, PZN (pharmacy) | `code32` ¹, `pzn` ¹ | |
+| EAN-13, EAN-8, UPC-A, UPC-E | `ean13`, `ean8`, `upcA`, `upcE` | ✅ |
+| EAN-2 / EAN-5 add-ons | the `eanAddOn` reader option | |
+| ITF | `itf` | ✅ |
+| ITF-14 | `itf14` ¹ | ² |
+| GS1 DataBar: Omni (incl. Stacked), Expanded (incl. Stacked), Limited | `dataBar`, `dataBarExpanded`, `dataBarLimited` | |
+| Telepen (incl. Alpha / Numeric) | `telepen` | |
+| DX Film Edge | `dxFilmEdge` | |
 
-`ZxingFormats.linear` (1D), `.matrix` (2D), `.retail` (EAN/UPC), `.dataBar`, `.writable` (what `encode` accepts) and `.all`.
+¹ A variant of the format above it. Asking for the parent (`aztec`, `pdf417`, `code39`, `itf`) also returns its variants, each reported as the variant it is; asking for a variant returns only that. ITF-14 means an ITF holding 14 digits with a valid GS1 check digit; Compact PDF417 is a PDF417 without the full stop pattern.
+
+² Encode the 14 digits as `itf`: the result reads back as `itf14`.
+
+Groups for the `formats` parameter: `ZxingFormats.linear` (1D), `.matrix` (2D), `.retail` (EAN/UPC), `.dataBar`, `.writable` (the ✅ rows) and `.all`.
 
 GS1 data (DataBar, GS1 QR, …) reads human-readable by default — `(01)04412345678909` — and as the raw digits with `textMode: ZxingTextMode.plain`.
 
@@ -176,7 +207,7 @@ Uint8List png = zxing.encodePng('https://dart.dev', format: ZxingFormat.qrCode, 
 
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
-| `format` | required | One of `ZxingFormats.writable`: every format but Micro QR, rMQR, MaxiCode and DataBar (which zxing-cpp can read but not write). |
+| `format` | required | One of the 13 `ZxingFormats.writable` (the ✅ rows in the [formats table](#formats)); the rest are read-only. |
 | `width`, `height` | `0` | Requested size in pixels; 0 = the smallest that fits. A hint: writers keep the symbol's aspect ratio. A 1D code with no `height` is drawn 40 % as tall as it is wide; a square 2D code given one side uses it for both. |
 | `margin` | symbology default | Quiet zone in pixels. |
 | `ecLevel` | default | One 0–8 scale, higher = more error correction: QR 0–2 → L, 3–4 → M, 5–6 → Q, 7–8 → H (default L); PDF417 its level 0–8; Aztec a minimum of level × 12.5 %. Ignored for other formats and outside 0–8. |
@@ -203,14 +234,14 @@ Per call, AOT-compiled on an Apple M1 Pro ([example_dart/bin/benchmark.dart](exa
 | Call | Time |
 | :--- | ---: |
 | Bridge round trip (empty 8×8 image) | 2 µs |
-| QR, 256×256 luma, `live`, `formats: {qrCode}` | 77 µs |
-| Same, all 19 formats | 90 µs |
+| QR, 256×256 luma, `live`, `formats: {qrCode}` | 75 µs |
+| Same, all 27 formats | 88 µs |
 | Same, BGRA pixels | 165 µs |
 | 1080p luma frame, `live`, QR only | 1.1 ms |
 | 1080p frame with a 256×256 `region` | 0.12 ms |
-| `decodeImage`, 256×256 PNG | 95 µs |
-| `encode` QR, 256×256 | 145 µs |
-| `encodePng` QR, 256×256 | 0.4 ms |
+| `decodeImage`, 256×256 PNG | 94 µs |
+| `encode` QR, 256×256 | 137 µs |
+| `encodePng` QR, 256×256 | 0.38 ms |
 
 Tips for camera scanning:
 
@@ -222,4 +253,4 @@ Tips for camera scanning:
 
 ## 📄 License
 
-MIT — see [LICENSE](LICENSE). Bundled: zxing-cpp (Apache-2.0, [src/zxing-cpp/LICENSE](src/zxing-cpp/LICENSE)), stb_image / stb_image_write (public domain or MIT, [src/stb/](src/stb/)), and a few zxing-cpp test sample images (Apache-2.0, [test/samples/](test/samples/)).
+MIT — see [LICENSE](LICENSE). Bundled: zxing-cpp (Apache-2.0), stb_image / stb_image_write (public domain or MIT) and a few zxing-cpp test sample images (Apache-2.0); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

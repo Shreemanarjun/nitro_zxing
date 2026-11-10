@@ -59,8 +59,34 @@ constexpr std::array<F, 3> kFormats[] = {
     {F::DataBarOmni, F::DataBarStk, F::DataBarStkOmni},
     {F::DataBarExp, F::DataBarExpStk},
     {F::DataBarLtd},
+    {F::Telepen},  // the family: Telepen, Alpha and Numeric
+    {F::DXFilmEdge},
+    {F::Code32},
+    {F::PZN},
+    {F::ITF14},
+    {F::MicroPDF417},
+    {F::AztecRune},
+    {F::CompactPDF417},  // reported by our PDFReader patch (src/zxing-cpp/NITRO_PATCHES.md)
 };
 constexpr int64_t kFormatCount = static_cast<int64_t>(std::size(kFormats));
+
+// Variants of another ZxingFormat: requesting the parent also returns them
+// (labelled as the variant), as zxing reads them under the parent anyway.
+// Micro QR / rMQR are separate symbologies, not variants of qrCode.
+constexpr int64_t kParentOf[][2] = {
+    {ZXINGFORMAT_CODE32, ZXINGFORMAT_CODE39},          {ZXINGFORMAT_PZN, ZXINGFORMAT_CODE39},
+    {ZXINGFORMAT_ITF14, ZXINGFORMAT_ITF},              {ZXINGFORMAT_MICRO_PDF417, ZXINGFORMAT_PDF417},
+    {ZXINGFORMAT_AZTEC_RUNE, ZXINGFORMAT_AZTEC},       {ZXINGFORMAT_COMPACT_PDF417, ZXINGFORMAT_PDF417},
+};
+
+int64_t parentOf(int64_t format) {
+  for (const auto& [variant, parent] : kParentOf)
+    if (variant == format) return parent;
+  return -1;
+}
+
+constexpr ZXing::EanAddOnSymbol kEanAddOns[] = {ZXing::EanAddOnSymbol::Ignore, ZXing::EanAddOnSymbol::Read,
+                                                ZXing::EanAddOnSymbol::Require};
 
 // The formats zxing-cpp's legacy (libzint-free) writers can render.
 constexpr F kWritable[] = {F::QRCode, F::Aztec,   F::DataMatrix, F::PDF417, F::Code128, F::Code39, F::Code93,
@@ -94,11 +120,24 @@ int64_t indexOf(F f) {
   return -1;
 }
 
+// A 14-digit GS1 number (GTIN-14) with a valid mod-10 check digit.
+bool isGtin14(const std::string& s) {
+  if (s.size() != 14 || !std::all_of(s.begin(), s.end(), [](char c) { return c >= '0' && c <= '9'; })) return false;
+  int sum = 0;
+  for (int i = 0; i < 13; i++) sum += (s[i] - '0') * (i % 2 == 0 ? 3 : 1);
+  return (10 - sum % 10) % 10 == s[13] - '0';
+}
+
 // Exact variant first (MicroQRCode and rMQR are in the QR family), then the
 // family (QR Model 2 → qrCode). -1 can't happen: the reader is limited to these.
+// zxing-cpp 3.1.1 reports Aztec Rune as Aztec and ITF-14 as ITF, so those two
+// are told apart here: the Rune's ]zC identifier, ITF-14's 14 GS1 digits.
 int64_t formatOf(const ZXing::Barcode& b) {
   const int64_t exact = indexOf(b.format());
-  return exact >= 0 ? exact : indexOf(b.symbology());
+  const int64_t format = exact >= 0 ? exact : indexOf(b.symbology());
+  if (format == ZXINGFORMAT_AZTEC && b.symbologyIdentifier() == "]zC") return ZXINGFORMAT_AZTEC_RUNE;
+  if (format == ZXINGFORMAT_ITF && isGtin14(b.text(ZXing::TextMode::Plain))) return ZXINGFORMAT_ITF14;
+  return format;
 }
 
 NitroCppBuffer encode(const std::vector<ZxingResult>& results) {
@@ -210,6 +249,7 @@ class NitroZxingImpl final : public HybridNitroZxing {
     opts.setIsPure(o.isPure);
     opts.setBinarizer(pick(kBinarizers, o.binarizer, ZXing::Binarizer::LocalAverage));
     opts.setTextMode(pick(kTextModes, o.textMode, ZXing::TextMode::HRI));
+    opts.setEanAddOnSymbol(pick(kEanAddOns, o.eanAddOn, ZXing::EanAddOnSymbol::Ignore));
     opts.setMaxNumberOfSymbols(o.maxSymbols > 0 && o.maxSymbols < kMaxSymbols ? static_cast<int>(o.maxSymbols)
                                                                                  : kMaxSymbols);
 
@@ -227,10 +267,10 @@ class NitroZxingImpl final : public HybridNitroZxing {
     results.reserve(hits.size());
     for (const auto& hit : hits) {
       const int64_t format = formatOf(hit);
-      // Keep only what was asked for, should a zxing family overlap the request.
-      if (format < 0 ||
-          (!o.formats.empty() && std::find(o.formats.begin(), o.formats.end(), format) == o.formats.end()))
-        continue;
+      // Keep only what was asked for (or a variant of it), should a zxing
+      // family overlap the request.
+      const auto requested = [&](int64_t f) { return std::find(o.formats.begin(), o.formats.end(), f) != o.formats.end(); };
+      if (format < 0 || (!o.formats.empty() && !requested(format) && !requested(parentOf(format)))) continue;
       std::vector<int64_t> corners;
       corners.reserve(8);
       for (const auto& p : hit.position()) {

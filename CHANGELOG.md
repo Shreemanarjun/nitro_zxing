@@ -1,3 +1,13 @@
+## 0.0.2 - 2026-11-10
+
+* Read Telepen (incl. Alpha / Numeric) and DX Film Edge: 27 formats in all.
+* EAN-2 / EAN-5 add-ons: `ZxingReaderOptions(eanAddOn: ZxingEanAddOn.read)`.
+* New formats `code32`, `pzn`, `itf14`, `microPdf417`, `compactPdf417` and
+  `aztecRune`. These codes used to be reported as their parent (`code39`,
+  `itf`, `pdf417`, `aztec`); asking for the parent still returns them.
+* `LICENSE` is plain MIT, so pub.dev detects it; bundled third-party licenses
+  moved to `THIRD_PARTY_NOTICES.md`.
+
 ## 0.0.1 - 2026-11-04
 
 Initial release: zxing-cpp 3.1.1 over nitro FFI for Dart and Flutter on

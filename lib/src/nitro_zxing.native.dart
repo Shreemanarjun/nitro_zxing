@@ -2,8 +2,10 @@ import 'package:nitro/nitro.dart';
 
 part 'nitro_zxing.g.dart';
 
-/// A barcode symbology zxing-cpp can read. All but [microQrCode], [rmqrCode],
-/// [maxiCode] and the DataBar formats can also be written.
+/// A barcode symbology zxing-cpp can read; `ZxingFormats.writable` lists those
+/// it can also write. Variants ([code32], [pzn], [itf14], [microPdf417],
+/// [compactPdf417], [aztecRune]) are also found when their parent format is
+/// requested, and are reported as the variant.
 @HybridEnum()
 enum ZxingFormat {
   qrCode,
@@ -35,6 +37,45 @@ enum ZxingFormat {
 
   /// GS1 DataBar Limited.
   dataBarLimited,
+
+  /// Telepen, including Telepen Alpha and Numeric (libraries, industry).
+  telepen,
+
+  /// DX Film Edge (35 mm film).
+  dxFilmEdge,
+
+  /// Code 32 (Italian pharmacy), a Code 39 variant.
+  code32,
+
+  /// Pharmazentralnummer (German pharmacy), a Code 39 variant.
+  pzn,
+
+  /// ITF-14 (shipping cartons): an ITF holding 14 digits with a valid GS1
+  /// check digit.
+  itf14,
+
+  /// MicroPDF417.
+  microPdf417,
+
+  /// Aztec Rune, the 11×11 Aztec variant.
+  aztecRune,
+
+  /// Compact (truncated) PDF417: no right row indicator, a 1-module stop bar.
+  compactPdf417,
+}
+
+/// EAN-2 / EAN-5 add-on symbols (magazine issue, book price) next to an
+/// EAN / UPC code.
+@HybridEnum()
+enum ZxingEanAddOn {
+  /// Ignore add-ons (the default).
+  ignore,
+
+  /// Read an add-on if present: its digits follow the main code's in `text`.
+  read,
+
+  /// Only report EAN / UPC codes that have an add-on.
+  require,
 }
 
 /// How the pixels passed to a decode call are laid out.
@@ -128,6 +169,7 @@ class ZxingReadOptions {
   final int regionTop;
   final int regionWidth;
   final int regionHeight;
+  final ZxingEanAddOn eanAddOn;
 
   const ZxingReadOptions({
     required this.formats,
@@ -144,6 +186,7 @@ class ZxingReadOptions {
     required this.regionTop,
     required this.regionWidth,
     required this.regionHeight,
+    required this.eanAddOn,
   });
 }
 

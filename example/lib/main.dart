@@ -52,7 +52,12 @@ class RawSample extends Sample {
 
 class FileSample extends Sample {
   final Uint8List png;
-  const FileSample(super.name, this.png);
+  final ZxingReaderOptions options;
+  const FileSample(
+    super.name,
+    this.png, [
+    this.options = const ZxingReaderOptions(),
+  ]);
 }
 
 Future<List<Sample>> loadSamples() async {
@@ -83,6 +88,19 @@ Future<List<Sample>> loadSamples() async {
     FileSample('GS1 DataBar', await asset('databar.png')),
     FileSample('DataBar Expanded', await asset('databar_expanded.png')),
     FileSample('DataBar Limited', await asset('databar_limited.png')),
+    FileSample('Telepen', await asset('telepen_alpha.png')),
+    FileSample('Telepen Numeric', await asset('telepen_numeric.png')),
+    FileSample('DX Film Edge', await asset('dx_film_edge.png')),
+    FileSample('Code 32', await asset('code32.png')),
+    FileSample('PZN', await asset('pzn.png')),
+    FileSample('MicroPDF417', await asset('micro_pdf417.png')),
+    FileSample('Compact PDF417', await asset('compact_pdf417.png')),
+    FileSample('Aztec Rune', await asset('aztec_rune.png')),
+    FileSample(
+      'EAN-13 + EAN-5 add-on',
+      await asset('ean13_addon.png'),
+      const ZxingReaderOptions(eanAddOn: ZxingEanAddOn.read),
+    ),
   ];
 }
 
@@ -115,7 +133,11 @@ class SampleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = sample;
     final (png, imageSize, result) = switch (s) {
-      FileSample(:final png) => (png, null, zxing.decodeImage(png)),
+      FileSample(:final png, :final options) => (
+        png,
+        null,
+        zxing.decodeImage(png, options: options),
+      ),
       RawSample(:final image, :final rowStride) => (
         _unpadded(image, rowStride).toPng(),
         Size(image.width.toDouble(), image.height.toDouble()),

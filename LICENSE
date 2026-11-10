@@ -19,15 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
---------------------------------------------------------------------------------
-
-This package vendors zxing-cpp (src/zxing-cpp/), which is licensed under the
-Apache License 2.0. See src/zxing-cpp/LICENSE for its full text.
-
-It also vendors stb_image and stb_image_write (src/stb/) by Sean Barrett,
-available under the public domain (Unlicense) or the MIT License; see the end
-of each header for the full text.
-
-The images in test/samples/ (also linked into example/assets/) are from
-zxing-cpp's test corpus, Apache License 2.0; see test/samples/README.md.

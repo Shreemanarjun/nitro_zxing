@@ -107,8 +107,11 @@ static BarcodesData DoDecode(const BinaryBitmap& image, bool multiple, bool tryR
 					.addExtra("Timestamp", customData->timestamp, int64_t(-1))
 					.addExtra("Checksum", customData->checksum, -1)
 				;
+			// nitro_zxing patch: no stop pattern found (points 2/3) is how a
+			// Compact PDF417 looks to the detector, so report it as one.
+			const auto format = points[2].hasValue() || points[3].hasValue() ? BarcodeFormat::PDF417 : BarcodeFormat::CompactPDF417;
 			res.emplace_back(MatrixBarcode(std::move(decoderResult), DetectorResult{{}, {point(0), point(2), point(3), point(1)}},
-										   BarcodeFormat::PDF417));
+										   format));
 			if (!multiple)
 				return res;
 		}

@@ -8,6 +8,7 @@ export 'src/nitro_zxing.native.dart'
         NitroZxing,
         ZxingBinarizer,
         ZxingContentType,
+        ZxingEanAddOn,
         ZxingFormat,
         ZxingImage,
         ZxingPixelFormat,
@@ -30,6 +31,11 @@ abstract final class ZxingFormats {
     ZxingFormat.dataBar,
     ZxingFormat.dataBarExpanded,
     ZxingFormat.dataBarLimited,
+    ZxingFormat.telepen,
+    ZxingFormat.dxFilmEdge,
+    ZxingFormat.code32,
+    ZxingFormat.pzn,
+    ZxingFormat.itf14,
   };
 
   /// 2D (matrix and stacked) codes.
@@ -40,6 +46,9 @@ abstract final class ZxingFormats {
     ZxingFormat.aztec,
     ZxingFormat.dataMatrix,
     ZxingFormat.pdf417,
+    ZxingFormat.microPdf417,
+    ZxingFormat.compactPdf417,
+    ZxingFormat.aztecRune,
     ZxingFormat.maxiCode,
   };
 
@@ -135,6 +144,10 @@ class ZxingReaderOptions {
   final ZxingBinarizer binarizer;
   final ZxingTextMode textMode;
 
+  /// EAN-2 / EAN-5 add-ons next to EAN / UPC codes: [ZxingEanAddOn.read]
+  /// appends their digits to the code's `text`.
+  final ZxingEanAddOn eanAddOn;
+
   const ZxingReaderOptions({
     this.tryHarder,
     this.tryRotate,
@@ -143,6 +156,7 @@ class ZxingReaderOptions {
     this.isPure = false,
     this.binarizer = ZxingBinarizer.localAverage,
     this.textMode = ZxingTextMode.hri,
+    this.eanAddOn = ZxingEanAddOn.ignore,
   });
 
   /// No extra search passes, whatever `live` says: for high-frame-rate
@@ -176,6 +190,7 @@ class ZxingReaderOptions {
     bool? isPure,
     ZxingBinarizer? binarizer,
     ZxingTextMode? textMode,
+    ZxingEanAddOn? eanAddOn,
   }) => ZxingReaderOptions(
     tryHarder: tryHarder ?? this.tryHarder,
     tryRotate: tryRotate ?? this.tryRotate,
@@ -184,6 +199,7 @@ class ZxingReaderOptions {
     isPure: isPure ?? this.isPure,
     binarizer: binarizer ?? this.binarizer,
     textMode: textMode ?? this.textMode,
+    eanAddOn: eanAddOn ?? this.eanAddOn,
   );
 
   ZxingReadOptions _resolve(
@@ -206,6 +222,7 @@ class ZxingReaderOptions {
     regionTop: region?.top ?? 0,
     regionWidth: region?.width ?? 0,
     regionHeight: region?.height ?? 0,
+    eanAddOn: eanAddOn,
   );
 }
 

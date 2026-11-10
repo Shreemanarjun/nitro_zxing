@@ -234,6 +234,141 @@ void main() {
     });
   });
 
+  group('format variants', () {
+    Uint8List sample(String name) =>
+        File('test/samples/$name.png').readAsBytesSync();
+    test('requesting the parent also returns its variants, labelled', () {
+      expect(
+        zxing
+            .decodeImage(sample('code32'), formats: {ZxingFormat.code39})
+            ?.format,
+        ZxingFormat.code32,
+      );
+      expect(
+        zxing.decodeImage(sample('pzn'), formats: {ZxingFormat.code39})?.format,
+        ZxingFormat.pzn,
+      );
+      expect(
+        zxing
+            .decodeImage(sample('micro_pdf417'), formats: {ZxingFormat.pdf417})
+            ?.format,
+        ZxingFormat.microPdf417,
+      );
+      expect(
+        zxing
+            .decodeImage(sample('aztec_rune'), formats: {ZxingFormat.aztec})
+            ?.format,
+        ZxingFormat.aztecRune,
+      );
+    });
+    test('a plain Aztec stays aztec', () {
+      final img = zxing.encode(
+        'Aztec 123',
+        format: ZxingFormat.aztec,
+        width: 200,
+      );
+      expect(
+        zxing.decode(img.pixels, width: img.width, height: img.height)?.format,
+        ZxingFormat.aztec,
+      );
+    });
+    test('ITF-14 = 14 digits with a valid GS1 check digit', () {
+      ZxingResult? itf(String text, Set<ZxingFormat> formats) {
+        final img = zxing.encode(text, format: ZxingFormat.itf, width: 300);
+        return zxing.decode(
+          img.pixels,
+          width: img.width,
+          height: img.height,
+          formats: formats,
+        );
+      }
+
+      expect(itf('00012345678905', {})?.format, ZxingFormat.itf14);
+      expect(
+        itf('00012345678905', {ZxingFormat.itf})?.format,
+        ZxingFormat.itf14,
+      );
+      expect(
+        itf('00012345678905', {ZxingFormat.itf14})?.format,
+        ZxingFormat.itf14,
+      );
+      expect(
+        itf('00012345678901', {})?.format,
+        ZxingFormat.itf,
+      ); // bad check digit
+      expect(itf('1234567890', {})?.format, ZxingFormat.itf);
+      expect(itf('1234567890', {ZxingFormat.itf14}), isNull);
+    });
+    test('Compact PDF417 is told apart from PDF417', () {
+      final r = zxing.decodeImage(sample('compact_pdf417'))!;
+      expect((r.format, r.text), (ZxingFormat.compactPdf417, 'Compact PDF417'));
+      expect(
+        zxing
+            .decodeImage(
+              sample('compact_pdf417'),
+              formats: {ZxingFormat.pdf417},
+            )
+            ?.format,
+        ZxingFormat.compactPdf417,
+      );
+      final normal = zxing.encode(
+        'PDF417 text',
+        format: ZxingFormat.pdf417,
+        width: 300,
+      );
+      expect(
+        zxing
+            .decode(normal.pixels, width: normal.width, height: normal.height)
+            ?.format,
+        ZxingFormat.pdf417,
+      );
+      expect(
+        zxing.decode(
+          normal.pixels,
+          width: normal.width,
+          height: normal.height,
+          formats: {ZxingFormat.compactPdf417},
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group('EAN add-ons', () {
+    final png = File('test/samples/ean13_addon.png').readAsBytesSync();
+    ZxingResult? read(ZxingEanAddOn mode) =>
+        zxing.decodeImage(png, options: ZxingReaderOptions(eanAddOn: mode));
+    test('ignored by default', () {
+      final r = read(ZxingEanAddOn.ignore)!;
+      expect(
+        (r.format, r.text, r.symbologyIdentifier),
+        (ZxingFormat.ean13, '9780735200449', ']E0'),
+      );
+    });
+    test('read appends the add-on digits', () {
+      final r = read(ZxingEanAddOn.read)!;
+      expect(r.text, File('test/samples/ean13_addon.txt').readAsStringSync());
+      expect(r.symbologyIdentifier, ']E3');
+    });
+    test('require drops codes without an add-on', () {
+      expect(read(ZxingEanAddOn.require)?.text, '978073520044951299');
+      final plain = zxing.encode(
+        '5901234123457',
+        format: ZxingFormat.ean13,
+        width: 300,
+      );
+      expect(
+        zxing.decode(
+          plain.pixels,
+          width: plain.width,
+          height: plain.height,
+          options: const ZxingReaderOptions(eanAddOn: ZxingEanAddOn.require),
+        ),
+        isNull,
+      );
+    });
+  });
+
   group('read-only symbologies (zxing-cpp samples)', () {
     const samples = {
       'rmqr': ZxingFormat.rmqrCode,
@@ -241,6 +376,13 @@ void main() {
       'databar': ZxingFormat.dataBar,
       'databar_expanded': ZxingFormat.dataBarExpanded,
       'databar_limited': ZxingFormat.dataBarLimited,
+      'telepen_numeric': ZxingFormat.telepen,
+      'telepen_alpha': ZxingFormat.telepen,
+      'dx_film_edge': ZxingFormat.dxFilmEdge,
+      'code32': ZxingFormat.code32,
+      'pzn': ZxingFormat.pzn,
+      'micro_pdf417': ZxingFormat.microPdf417,
+      'aztec_rune': ZxingFormat.aztecRune,
     };
     for (final MapEntry(key: name, value: format) in samples.entries) {
       test(name, () {
@@ -504,7 +646,8 @@ void main() {
       ZxingFormat.ean8: ('96385074', '96385074'),
       ZxingFormat.upcA: ('036000291452', '0036000291452'),
       ZxingFormat.upcE: ('01234565', '0012345000065'),
-      ZxingFormat.itf: ('00012345678905', '00012345678905'),
+      // A 14-digit GS1 number would read as itf14 (tested below).
+      ZxingFormat.itf: ('1234567890', '1234567890'),
     };
     for (final MapEntry(key: format, value: (text, readBack))
         in samples.entries) {

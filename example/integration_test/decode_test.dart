@@ -80,5 +80,14 @@ void main() {
     );
     expect((await sample('rmqr'))?.format, ZxingFormat.rmqrCode);
     expect((await sample('databar'))?.text, '(01)04412345678909');
+    expect((await sample('telepen_alpha'))?.format, ZxingFormat.telepen);
+    expect((await sample('dx_film_edge'))?.format, ZxingFormat.dxFilmEdge);
+    expect((await sample('aztec_rune'))?.format, ZxingFormat.aztecRune);
+    expect((await sample('compact_pdf417'))?.format, ZxingFormat.compactPdf417);
+    final addOn = zxing.decodeImage(
+      (await rootBundle.load('assets/ean13_addon.png')).buffer.asUint8List(),
+      options: const ZxingReaderOptions(eanAddOn: ZxingEanAddOn.read),
+    );
+    expect(addOn?.text, '978073520044951299');
   });
 }
