@@ -243,6 +243,17 @@ Per call, AOT-compiled on an Apple M1 Pro ([example_dart/bin/benchmark.dart](exa
 | `encode` QR, 256×256 | 137 µs |
 | `encodePng` QR, 256×256 | 0.38 ms |
 
+What the library adds to a release app (one architecture each):
+
+| Platform | Installed | Compressed download |
+| :--- | ---: | ---: |
+| Android arm64-v8a | 1.58 MB | 0.85 MB |
+| Android armeabi-v7a | 1.17 MB | 0.76 MB |
+| Android x86_64 | 1.72 MB | 0.90 MB |
+| iOS arm64 | 1.21 MB | 0.71 MB |
+| macOS arm64 | 1.32 MB | |
+| Linux arm64 | 1.26 MB | |
+
 Tips for camera scanning:
 
 * **Pass luma (YUV) frames** when you can: about 2× faster than BGRA.

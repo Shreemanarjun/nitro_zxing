@@ -2,6 +2,7 @@
 # Repository-only (Linux CI check), not for package users:
 /Dockerfile
 /.dockerignore
+/tool/
 
 # Miscellaneous
 *.class

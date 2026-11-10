@@ -5,6 +5,8 @@
 * New formats `code32`, `pzn`, `itf14`, `microPdf417`, `compactPdf417` and
   `aztecRune`. These codes used to be reported as their parent (`code39`,
   `itf`, `pdf417`, `aztec`); asking for the parent still returns them.
+* Smaller native library with the same API and decode speed: 1.58 MB instead
+  of 2.16 MB per Android arm64 app (−27 %), −17 % on Linux, −5 % on iOS.
 * `LICENSE` is plain MIT, so pub.dev detects it; bundled third-party licenses
   moved to `THIRD_PARTY_NOTICES.md`.
 

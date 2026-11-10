@@ -32,6 +32,22 @@ set(BUILD_SHARED_LIBS OFF)
 set(CMAKE_C_VISIBILITY_PRESET hidden)
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
+
+# ── Size ─────────────────────────────────────────────────────────────────────
+# Link-time optimisation: with only the bridge exported, the linker can drop
+# and merge whatever of zxing-cpp and stb nothing reaches. Set before the
+# zxing-cpp target is created so it applies there too.
+if(NOT "${_NITRO_CFG}" STREQUAL "DEBUG")
+  include(CheckIPOSupported)
+  check_ipo_supported(RESULT _NITRO_IPO OUTPUT _NITRO_IPO_LOG)
+  if(_NITRO_IPO)
+    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
+  endif()
+endif()
+if(NOT MSVC AND NOT APPLE)
+  add_compile_options(-ffunction-sections -fdata-sections) # for --gc-sections
+endif()
+
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/zxing-cpp/core" "${CMAKE_BINARY_DIR}/zxing-cpp" EXCLUDE_FROM_ALL)
 
 add_library(nitro_zxing SHARED
@@ -57,4 +73,17 @@ target_link_libraries(nitro_zxing PRIVATE ZXing::ZXing)
 if(ANDROID)
   target_link_libraries(nitro_zxing PRIVATE android log)
   target_link_options(nitro_zxing PRIVATE "-Wl,-z,max-page-size=16384")
+endif()
+
+# ── Size, continued ──────────────────────────────────────────────────────────
+if(APPLE)
+  target_link_options(nitro_zxing PRIVATE "-Wl,-dead_strip")
+elseif(NOT MSVC)
+  # --exclude-libs: don't re-export static libraries' symbols. On Android that
+  # is the whole static libc++ (1,200+ symbols), which --gc-sections then
+  # trims to what zxing-cpp actually uses.
+  target_link_options(nitro_zxing PRIVATE "-Wl,--gc-sections" "-Wl,--exclude-libs,ALL")
+  if(ANDROID) # lld: fold identical functions
+    target_link_options(nitro_zxing PRIVATE "-Wl,--icf=all")
+  endif()
 endif()

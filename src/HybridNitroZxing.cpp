@@ -108,9 +108,10 @@ constexpr ZXing::TextMode kTextModes[] = {ZXing::TextMode::Plain, ZXing::TextMod
 constexpr uint64_t kRotationPeriod = 4;
 constexpr int kMaxSymbols = 255;  // zxing-cpp's own cap
 
+// table[i], or fallback for an out-of-range i (a negative one wraps to huge).
 template <typename T, size_t N>
-T pick(const T (&table)[N], int64_t i, T fallback) {
-  return i >= 0 && i < static_cast<int64_t>(N) ? table[i] : fallback;
+T pick(const T (&table)[N], uint64_t i, T fallback) {
+  return i < N ? table[i] : fallback;
 }
 
 int64_t indexOf(F f) {
@@ -120,9 +121,10 @@ int64_t indexOf(F f) {
   return -1;
 }
 
-// A 14-digit GS1 number (GTIN-14) with a valid mod-10 check digit.
+// A 14-digit GS1 number (GTIN-14) with a valid mod-10 check digit. Only called
+// with ITF content, which is digits by construction.
 bool isGtin14(const std::string& s) {
-  if (s.size() != 14 || !std::all_of(s.begin(), s.end(), [](char c) { return c >= '0' && c <= '9'; })) return false;
+  if (s.size() != 14) return false;
   int sum = 0;
   for (int i = 0; i < 13; i++) sum += (s[i] - '0') * (i % 2 == 0 ? 3 : 1);
   return (10 - sum % 10) % 10 == s[13] - '0';
@@ -211,10 +213,7 @@ class NitroZxingImpl final : public HybridNitroZxing {
     int length = 0;
     unsigned char* png = stbi_write_png_to_mem(pixels, static_cast<int>(width), static_cast<int>(width),
                                                static_cast<int>(height), 1, &length);
-    if (!png || length <= 0) {
-      std::free(png);
-      throw std::runtime_error("nitro_zxing: PNG encoding failed");
-    }
+    if (!png) throw std::runtime_error("nitro_zxing: PNG encoding failed (out of memory)");
     return {png, static_cast<size_t>(length)};
   }
 

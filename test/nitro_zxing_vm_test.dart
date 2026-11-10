@@ -203,6 +203,71 @@ void main() {
       expect(one, hasLength(1));
       expect(decode(both), isNotNull);
     });
+    test('a maxSymbols above the zxing cap (255) means no limit', () {
+      final all = zxing.decodeAll(
+        both.bytes,
+        width: both.width,
+        height: both.height,
+        maxSymbols: 1000,
+      );
+      expect(all, hasLength(2));
+    });
+  });
+
+  group('invalid input finds nothing or throws', () {
+    ZxingResult? bad({
+      int width = 256,
+      int height = 256,
+      int rowStride = 272,
+      ZxingPixelFormat pixelFormat = ZxingPixelFormat.luma,
+    }) => zxing.decode(
+      qr.bytes,
+      width: width,
+      height: height,
+      rowStride: rowStride,
+      pixelFormat: pixelFormat,
+    );
+    test('sizes that are zero, negative or beyond int range', () {
+      expect(bad(width: 0), isNull);
+      expect(bad(height: -1), isNull);
+      expect(bad(width: 1 << 31, rowStride: 0), isNull);
+      expect(bad(height: 1 << 31), isNull);
+      expect(bad(rowStride: 1 << 31), isNull);
+      // 4 bytes per pixel: width * 4 would overflow an int.
+      expect(
+        bad(width: 1 << 30, height: 1, pixelFormat: ZxingPixelFormat.bgra),
+        isNull,
+      );
+    });
+    test('writeBarcode: unwritable format, oversized image', () {
+      expect(
+        () => zxing.writeBarcode('hi', ZxingFormat.microQrCode, 0, 0, -1, -1),
+        throwsA(anything),
+      );
+      expect(
+        () => zxing.encode('hi', format: ZxingFormat.qrCode, width: 1 << 31),
+        throwsA(anything),
+      );
+      expect(
+        () => zxing.writeBarcode('hi', ZxingFormat.qrCode, 0, 1 << 31, -1, -1),
+        throwsA(anything),
+      );
+    });
+    test('lumaToPng: sizes that do not match the pixels', () {
+      for (final (pixels, width, height) in [
+        (3, 10, 10), // too few bytes
+        (4, 0, 4),
+        (4, 4, 0),
+        (4, 1 << 31, 1),
+        (4, 65536, 65536), // width * height overflows an int
+      ]) {
+        expect(
+          () => zxing.lumaToPng(Uint8List(pixels), width, height),
+          throwsA(anything),
+          reason: '$width x $height',
+        );
+      }
+    });
   });
 
   group('misses', () {
@@ -457,6 +522,16 @@ void main() {
           '5901234123457',
         );
       }
+      // A miss: nothing left for the live ladder to retry.
+      final blank = Luma(
+        Uint8List(64 * 64)..fillRange(0, 64 * 64, 200),
+        64,
+        64,
+      );
+      expect(
+        withOptions(blank, ZxingReaderOptions.thorough, live: true),
+        isNull,
+      );
     });
     test('pure reads a generated code', () {
       final img = zxing.encode('pure', format: ZxingFormat.qrCode, width: 200);
@@ -598,6 +673,13 @@ void main() {
     test('empty or out-of-bounds region finds nothing', () {
       expect(inRegion((left: 0, top: 200, width: 256, height: 56)), isNull);
       expect(inRegion((left: 500, top: 0, width: 300, height: 120)), isNull);
+      expect(inRegion((left: -1, top: 0, width: 10, height: 10)), isNull);
+      expect(inRegion((left: 0, top: -1, width: 10, height: 10)), isNull);
+      expect(inRegion((left: 0, top: 200, width: 10, height: 100)), isNull);
+    });
+    test('a region with no width or height means the whole image', () {
+      expect(inRegion((left: 0, top: 0, width: 10, height: 0)), isNotNull);
+      expect(inRegion((left: 0, top: 0, width: 0, height: 10)), isNotNull);
     });
   });
 
