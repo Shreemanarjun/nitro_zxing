@@ -1,3 +1,8 @@
+## Unreleased
+
+* Requires nitro ^0.9.1 (regenerated bridges). Apps must move every Nitro
+  plugin to 0.9 together.
+
 ## 0.0.2 - 2026-11-10
 
 * Read Telepen (incl. Alpha / Numeric) and DX Film Edge: 27 formats in all.
