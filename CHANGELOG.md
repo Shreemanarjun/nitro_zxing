@@ -1,4 +1,4 @@
-## Unreleased
+## 0.0.3 - 2026-11-23
 
 * Requires nitro ^0.9.1 (regenerated bridges). Apps must move every Nitro
   plugin to 0.9 together.

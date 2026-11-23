@@ -2,7 +2,7 @@ name: nitro_zxing
 description: >-
   Fast zxing-cpp barcode and QR reading and writing for Dart and Flutter over
   Nitro FFI, on Android, iOS, macOS, Windows and Linux.
-version: 0.0.2
+version: 0.0.3
 homepage: https://github.com/Shreemanarjun/nitro_zxing
 repository: https://github.com/Shreemanarjun/nitro_zxing
 issue_tracker: https://github.com/Shreemanarjun/nitro_zxing/issues
